@@ -1,0 +1,26 @@
+# Mantiene vivo al robot: GitHub desactiva las tareas programadas de un repositorio que pasa
+# 60 días sin cambios. Una vez por semana se anota la fecha en ultima_revision.txt.
+# © 2026 John Christian Chávez Barriga
+name: Mantener vivo el robot
+
+on:
+  schedule:
+    - cron: "17 12 * * 1"       # lunes 07:17 hora de Perú
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  anotar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Anotar la fecha
+        run: |
+          TZ=America/Lima date '+%Y-%m-%d %H:%M:%S (hora de Perú)' > ultima_revision.txt
+          git config user.name "robot-despertador"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ultima_revision.txt
+          git commit -m "Revisión semanal del robot" || echo "sin cambios"
+          git push

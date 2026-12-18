@@ -1,0 +1,44 @@
+# =====================================================================
+# ROBOT DESPERTADOR - visita la página del sistema para que Render no la apague.
+# Render (plan gratuito) apaga el panel tras ~15 minutos sin visitas. Este robot corre cada
+# 10 minutos en GitHub Actions y visita la página dos veces (al empezar y 5 minutos después),
+# así queda cubierto aunque GitHub retrase alguna ejecución.
+# Si la página no responde, la ejecución queda en rojo y GitHub avisa por correo.
+# © 2026 John Christian Chávez Barriga - Sistema de Programación de Turnos y Asistencia QR
+# =====================================================================
+name: Mantener activa la pagina
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"      # cada 10 minutos (hora UTC)
+  workflow_dispatch:            # botón "Run workflow" para probarlo a mano
+
+permissions:
+  contents: read
+
+concurrency:
+  group: despertador
+  cancel-in-progress: false
+
+jobs:
+  visitar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      URL: https://rrhh-ris-angaraes.onrender.com/
+    steps:
+      - name: Visitar la página
+        shell: bash
+        run: |
+          visitar() {
+            for intento in 1 2 3 4; do
+              codigo=$(curl -s -o /dev/null -w "%{http_code}" --max-time 120 -A "robot-despertador-rrhh" "$URL" || echo 000)
+              echo "$(TZ=America/Lima date '+%Y-%m-%d %H:%M:%S') intento $intento: HTTP $codigo"
+              [ "$codigo" = "200" ] && return 0
+              sleep 30                # si estaba dormida, Render tarda ~1 minuto en despertar
+            done
+            echo "::error::La página no respondió con HTTP 200"; return 1
+          }
+          visitar
+          sleep 300
+          visitar
